@@ -19,6 +19,12 @@ jobs:
         with:
           targets: aarch64-apple-darwin,x86_64-apple-darwin
 
+      - name: Ensure cmake is available
+        run: command -v cmake >/dev/null || brew install cmake
+
+      - name: Install UI test dependencies
+        run: npm ci --prefix ui
+
       - name: Run core tests
         run: scripts/prove.sh core
 

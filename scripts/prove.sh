@@ -23,10 +23,17 @@ case "$kind" in
   engine) cargo_proof -p flowlocal-engine --release -- "${sel#tests::}" ;;
   ui)
     name="${sel#ui::}"
-    out="$(node --test --test-name-pattern="^${name//_/ }\$" ui/tests/*.test.mjs 2>&1)"; code=$?
-    echo "$out" | tail -25
-    [ $code -eq 0 ] || exit $code
-    echo "$out" | grep -Eq "^ok [0-9]+ - ${name//_/ }\$" || { echo "prove: selector matched no test"; exit 1; }
+    if [ -z "$name" ]; then
+      out="$(node --test ui/tests/*.test.mjs 2>&1)"; code=$?
+      echo "$out" | tail -25
+      [ $code -eq 0 ] || exit $code
+      echo "$out" | grep -Eq '^ok [0-9]+ - ' || { echo "prove: selector matched no test"; exit 1; }
+    else
+      out="$(node --test --test-name-pattern="^${name//_/ }\$" ui/tests/*.test.mjs 2>&1)"; code=$?
+      echo "$out" | tail -25
+      [ $code -eq 0 ] || exit $code
+      echo "$out" | grep -Eq "^ok [0-9]+ - ${name//_/ }\$" || { echo "prove: selector matched no test"; exit 1; }
+    fi
     ;;
   offline) exec scripts/offline.sh ;;
   build)  cargo build --workspace -q && node --check ui/src/hub.js && node --check ui/src/flowbar.js ;;

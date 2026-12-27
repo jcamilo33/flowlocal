@@ -35,9 +35,12 @@ The installer script verifies SHA-256 checksums for both the speech model and th
 
 ## Build & Test from Source
 
-Prerequisites: Xcode Command Line Tools, Rust (`cargo`), and Node.js (for UI tests and version lookup).
+Prerequisites: Xcode Command Line Tools (`xcode-select --install`), Rust (`cargo`), `cmake` (`brew install cmake`, needed by `whisper-rs-sys`), and Node.js 20+ (for UI tests and version lookup).
 
 ```bash
+# Install UI test dependencies (required once after cloning)
+npm ci --prefix ui
+
 # Build release bundle and install to /Applications
 scripts/install.sh
 
@@ -60,6 +63,34 @@ To build for Intel (`x86_64`) on an Intel Mac (or cross-compile with `x86_64-app
 ```bash
 FLOWLOCAL_ARCH=x86_64 scripts/package.sh
 ```
+
+## For LLMs & Coding Agents (Automated Install)
+
+You can ask any coding agent or LLM with terminal access to install or build FlowLocal using the repo link (`https://github.com/jcamilo33/flowlocal`):
+
+> "Clone or install FlowLocal from `https://github.com/jcamilo33/flowlocal` on this Mac following the README. Use `install.sh` on Apple Silicon, or build from source on Intel (`cmake`, `cargo`, `node`, `npm ci --prefix ui`, `scripts/install.sh`), ensure `ggml-large-v3-turbo.bin` is downloaded to `~/Library/Application Support/FlowLocal/`, run the verification checks, and tell me when Accessibility and Microphone permissions are ready to grant."
+
+Agent checklist (non-interactive):
+
+1. **Apple Silicon (`arm64`) binary install (fastest)**:
+   ```bash
+   cd ~/Downloads && curl -fsSLO https://github.com/jcamilo33/flowlocal-releases/releases/latest/download/install.sh && bash install.sh
+   ```
+2. **Source install (`arm64` or Intel `x86_64`)**:
+   ```bash
+   command -v cmake >/dev/null || brew install cmake
+   git clone https://github.com/jcamilo33/flowlocal.git
+   cd flowlocal
+   npm ci --prefix ui
+   scripts/prove.sh core && scripts/prove.sh shell && scripts/prove.sh ui && scripts/offline.sh
+   mkdir -p "$HOME/Library/Application Support/FlowLocal"
+   curl -fL --retry 3 -C - -o "$HOME/Library/Application Support/FlowLocal/ggml-large-v3-turbo.bin" \
+     "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo.bin"
+   echo "1fc70f774d38eb169993ac391eea357ef47c88757ef72ee5943879b7e8e2bc69  $HOME/Library/Application Support/FlowLocal/ggml-large-v3-turbo.bin" | shasum -a 256 -c -
+   scripts/install.sh
+   open -n /Applications/FlowLocal.app
+   ```
+3. **Human step**: macOS requires user approval for **Microphone** (system prompt) and **System Settings > Privacy & Security > Accessibility** before global `fn` hotkeys and pasting work.
 
 ## Architecture
 
