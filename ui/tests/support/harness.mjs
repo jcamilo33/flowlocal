@@ -134,6 +134,7 @@ export function fakeBackend(overrides = {}) {
     },
     devices_list: () => state.devices,
     open_permissions: () => null,
+    open_audio_folder: () => null,
     update_cached: () => (state.latest_version && state.latest_version !== state.version ? { current: state.version, latest: state.latest_version, available: true, repo: "jcamilo33/flowlocal-releases" } : null),
     update_check: () => ({ current: state.version, latest: state.latest_version || state.version, available: Boolean(state.latest_version && state.latest_version !== state.version), repo: "jcamilo33/flowlocal-releases" }),
     update_install: () => state.latest_version || state.version,

@@ -463,3 +463,24 @@ test("github update tab, sidebar badge, and tray event", async () => {
   assert.equal(newer.ui.callsOf("update_install").length, 1);
   assert.equal(newer.ui.$("#toast-text").textContent, "Updating to v0.1.5…");
 });
+
+test("open recorded audio folder in Finder", async () => {
+  const { ui } = await hub({ dictations: [dictation(1, { has_audio: true }), dictation(2, { has_audio: false })] });
+
+  await ui.click("#history-audio-folder");
+  assert.deepEqual(ui.callsOf("open_audio_folder").at(-1), { id: null });
+
+  await ui.click('.row[data-id="d2"] [data-action="more"]');
+  assert.equal(ui.visible("#menu-audio"), false, "hidden when recording has no audio");
+
+  await ui.click('.row[data-id="d1"] [data-action="more"]');
+  assert.equal(ui.visible("#menu-audio"), true, "shown when recording has audio");
+  assert.equal(ui.$("#menu-audio").textContent, "Show audio in Finder");
+  await ui.click("#menu-audio");
+  assert.deepEqual(ui.callsOf("open_audio_folder").at(-1), { id: "d1" });
+
+  await ui.click("#open-settings");
+  await ui.click('.settings-nav .nav-item[data-section="system"]');
+  await ui.click("#open-audio-folder");
+  assert.deepEqual(ui.callsOf("open_audio_folder").at(-1), { id: null });
+});

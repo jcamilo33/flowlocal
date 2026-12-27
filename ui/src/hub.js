@@ -313,7 +313,7 @@
       }, [icon("copy")]),
       el("button", {
         class: "icon-btn", "aria-label": "More actions", "data-action": "more",
-        onclick: (event) => { event.stopPropagation(); openMenu(row.id, event.currentTarget); },
+        onclick: (event) => { event.stopPropagation(); openMenu(row.id, Boolean(row.has_audio), event.currentTarget); },
       }, [icon("more")]),
     );
     return el("div", { class: "row", "data-id": row.id }, [
@@ -367,12 +367,13 @@
   let menuId = null;
   // Text the user selected inside the row the menu opened from.
   let menuSelection = "";
-  function openMenu(id, anchor) {
+  function openMenu(id, hasAudio, anchor) {
     closeMenu();
     menuId = id;
     const row = anchor.closest(".row");
     const sel = window.getSelection ? window.getSelection() : null;
     menuSelection = sel && sel.rangeCount && row && row.contains(sel.anchorNode) ? sel.toString().trim() : "";
+    $("menu-audio").hidden = !hasAudio;
     const rect = anchor.getBoundingClientRect();
     const menu = $("menu");
     menu.style.top = `${rect.bottom + 4}px`;
@@ -529,6 +530,10 @@
   $("toggle-theme").addEventListener("click", () => setSetting("theme", effectiveTheme(info.settings.theme) === "dark" ? "light" : "dark"));
   $("open-permissions").addEventListener("click", () => invoke("open_permissions"));
 
+  const openAudioFolder = (id = null) =>
+    invoke("open_audio_folder", { id }).catch(() => toast(id ? "Audio not available" : "Could not open audio folder"));
+
+  $("history-audio-folder").addEventListener("click", () => openAudioFolder(null));
   $("history-search").addEventListener("click", () => {
     toggleSearch($("history-search-input"), () => { history.query = ""; loadHistory(true); });
     $("history-first-title").hidden = !$("history-search-input").hidden;
@@ -539,8 +544,10 @@
     if (page.scrollTop + page.clientHeight >= page.scrollHeight - 300) loadHistory(false);
   });
   $("menu-fix").addEventListener("click", () => { const heard = menuSelection; closeMenu(); fixWordDialog(heard); });
+  $("menu-audio").addEventListener("click", () => { const id = menuId; closeMenu(); if (id) openAudioFolder(id); });
   $("menu-delete").addEventListener("click", () => { const id = menuId; closeMenu(); if (id) deleteTranscript(id); });
   document.addEventListener("click", closeMenu);
+  $("open-audio-folder").addEventListener("click", () => openAudioFolder(null));
 
   $("list-add").addEventListener("click", () => entryDialog(null));
   $("list-search").addEventListener("click", () => toggleSearch($("list-search-input"), () => { list.query = ""; loadList(); }));

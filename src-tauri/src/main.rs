@@ -97,6 +97,7 @@ fn main() {
             commands::settings_set,
             commands::devices_list,
             commands::open_permissions,
+            commands::open_audio_folder,
             commands::session_action,
             commands::update_cached,
             commands::update_check,

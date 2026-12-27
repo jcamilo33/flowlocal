@@ -167,6 +167,39 @@ pub fn session_action(ctl: Ctl, action: String) -> Result<(), String> {
     Ok(())
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum AudioTarget {
+    OpenFolder(std::path::PathBuf),
+    RevealFile(std::path::PathBuf),
+}
+
+pub(crate) fn resolve_audio_target(store: &flowlocal_core::store::Store, id: Option<&str>) -> Result<AudioTarget, String> {
+    if let Some(id) = id {
+        let dictation = store.get_dictation(id).map_err(code)?;
+        let path = dictation
+            .audio_path
+            .map(std::path::PathBuf::from)
+            .filter(|p| p.exists())
+            .ok_or_else(|| code(StoreError::NoAudio))?;
+        return Ok(AudioTarget::RevealFile(path));
+    }
+    let dir = store.audio_dir().to_path_buf();
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    Ok(AudioTarget::OpenFolder(dir))
+}
+
+#[tauri::command]
+pub fn open_audio_folder(ctl: Ctl, id: Option<String>) -> Result<(), String> {
+    let target = {
+        let store = ctl.store.lock().unwrap();
+        resolve_audio_target(&store, id.as_deref())?
+    };
+    match target {
+        AudioTarget::OpenFolder(dir) => macos::open_folder(&dir),
+        AudioTarget::RevealFile(path) => macos::reveal_in_finder(&path),
+    }
+}
+
 #[tauri::command]
 pub fn update_cached() -> Option<crate::update::UpdateStatus> {
     crate::update::cached_status()
@@ -184,4 +217,58 @@ pub async fn update_install(app: AppHandle) -> Result<String, String> {
     tauri::async_runtime::spawn_blocking(move || crate::update::install(&app))
         .await
         .map_err(|e| e.to_string())?
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use flowlocal_core::store::{Dictation, Store};
+
+    #[test]
+    fn resolves_audio_folder_and_recording_targets() {
+        let root = std::env::temp_dir().join(format!("flowlocal-cmd-test-{}", uuid::Uuid::new_v4()));
+        let audio_dir = root.join("audio");
+        let store = Store::open(&root.join("db.sqlite"), &audio_dir).unwrap();
+
+        std::fs::remove_dir_all(&audio_dir).unwrap();
+        assert_eq!(resolve_audio_target(&store, None).unwrap(), AudioTarget::OpenFolder(audio_dir.clone()));
+        assert!(audio_dir.is_dir());
+
+        let wav = audio_dir.join("d1.wav");
+        std::fs::write(&wav, b"RIFF").unwrap();
+        store
+            .insert_dictation(&Dictation {
+                id: "d1".into(),
+                text: "olá".into(),
+                raw_text: None,
+                created_at: 1000,
+                duration_ms: Some(500),
+                num_words: 1,
+                app: None,
+                language: Some("pt".into()),
+                source: "local".into(),
+                audio_path: Some(wav.to_string_lossy().into_owned()),
+                latency_ms: Some(120),
+            })
+            .unwrap();
+        store
+            .insert_dictation(&Dictation {
+                id: "d2".into(),
+                text: "sem áudio".into(),
+                raw_text: None,
+                created_at: 2000,
+                duration_ms: None,
+                num_words: 2,
+                app: None,
+                language: Some("pt".into()),
+                source: "local".into(),
+                audio_path: None,
+                latency_ms: None,
+            })
+            .unwrap();
+
+        assert_eq!(resolve_audio_target(&store, Some("d1")).unwrap(), AudioTarget::RevealFile(wav));
+        assert_eq!(resolve_audio_target(&store, Some("d2")).unwrap_err(), "no_audio");
+        let _ = std::fs::remove_dir_all(&root);
+    }
 }

@@ -470,6 +470,31 @@ pub fn open_privacy_settings(pane: &str) {
     let _ = std::process::Command::new("/usr/bin/open").arg(url).spawn();
 }
 
+pub fn open_folder(path: &std::path::Path) -> Result<(), String> {
+    let status = std::process::Command::new("/usr/bin/open")
+        .arg(path)
+        .status()
+        .map_err(|e| format!("failed to launch Finder: {e}"))?;
+    if status.success() {
+        Ok(())
+    } else {
+        Err("could not open folder in Finder".into())
+    }
+}
+
+pub fn reveal_in_finder(path: &std::path::Path) -> Result<(), String> {
+    let status = std::process::Command::new("/usr/bin/open")
+        .arg("-R")
+        .arg(path)
+        .status()
+        .map_err(|e| format!("failed to launch Finder: {e}"))?;
+    if status.success() {
+        Ok(())
+    } else {
+        Err("could not reveal file in Finder".into())
+    }
+}
+
 pub fn frontmost_bundle_id() -> Option<String> {
     autoreleasepool(|_| unsafe {
         let workspace: Id = msg_send![class!(NSWorkspace), sharedWorkspace];
