@@ -340,7 +340,7 @@ impl Clipboard for MacPasteboard {
         loop {
             let now = Instant::now();
             let done = {
-                let st = state.lock().unwrap();
+                let st = state.lock().unwrap_or_else(|e| e.into_inner());
                 if st.ownership_lost {
                     true
                 } else if now.duration_since(published) >= RESTORE_TIMEOUT {
@@ -358,7 +358,7 @@ impl Clipboard for MacPasteboard {
         }
 
         let (expected_count, ownership_lost) = {
-            let st = state.lock().unwrap();
+            let st = state.lock().unwrap_or_else(|e| e.into_inner());
             (st.change_count, st.ownership_lost)
         };
         let raw_provider = Retained::into_raw(provider) as usize;
@@ -520,7 +520,7 @@ pub fn play_file(path: &str) -> bool {
             return false;
         }
         let started: bool = msg_send![sound, play];
-        let mut playing = PLAYING.lock().unwrap();
+        let mut playing = PLAYING.lock().unwrap_or_else(|e| e.into_inner());
         playing.push(sound as usize);
         while playing.len() > 4 {
             let old = playing.remove(0) as Id;

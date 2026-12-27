@@ -2,6 +2,7 @@
 //! `ditto`, and `codesign`, keeping the binary free of Rust HTTP crates).
 
 use serde::Serialize;
+use std::os::unix::fs::PermissionsExt;
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -26,10 +27,25 @@ pub struct UpdateStatus {
     pub repo: String,
 }
 
+fn valid_repo_slug(repo: &str) -> bool {
+    let mut parts = repo.split('/');
+    let (Some(owner), Some(name), None) = (parts.next(), parts.next(), parts.next()) else {
+        return false;
+    };
+    let valid_part = |p: &str| {
+        !p.is_empty()
+            && p != "."
+            && p != ".."
+            && p.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.'))
+    };
+    valid_part(owner) && valid_part(name)
+}
+
 fn releases_repo() -> String {
     std::env::var("FLOWLOCAL_RELEASES_REPO")
         .ok()
-        .filter(|s| !s.trim().is_empty())
+        .map(|s| s.trim().to_string())
+        .filter(|s| valid_repo_slug(s))
         .unwrap_or_else(|| DEFAULT_RELEASES_REPO.to_string())
 }
 
@@ -69,7 +85,10 @@ fn extract_var<'a>(script: &'a str, key: &str) -> Option<&'a str> {
     None
 }
 
-pub fn parse_installer_for_arch(script: &str, arch: &str) -> Result<InstallerInfo, String> {
+pub fn parse_installer_for_repo_arch(script: &str, repo: &str, arch: &str) -> Result<InstallerInfo, String> {
+    if !valid_repo_slug(repo) {
+        return Err("invalid releases repository".into());
+    }
     let version = extract_var(script, "VERSION")
         .filter(|v| parse_semver(v).is_some())
         .ok_or_else(|| "invalid release version in installer".to_string())?
@@ -83,8 +102,14 @@ pub fn parse_installer_for_arch(script: &str, arch: &str) -> Result<InstallerInf
         .filter(|s| !s.trim().is_empty())
         .ok_or_else(|| format!("no {arch} build is published for this release yet"))?;
     let app_url = raw_url.replace("${VERSION}", &version);
-    if !app_url.starts_with("https://github.com/") {
-        return Err("unexpected download host in installer".into());
+    let expected_prefix = format!("https://github.com/{repo}/releases/download/");
+    if !app_url.starts_with(&expected_prefix)
+        || app_url.contains("..")
+        || app_url.contains('?')
+        || app_url.contains('#')
+        || app_url.bytes().any(|b| b.is_ascii_control() || b.is_ascii_whitespace())
+    {
+        return Err("unexpected download URL in installer".into());
     }
     let app_sha256 = extract_var(script, sha_key)
         .filter(|s| s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit()))
@@ -93,8 +118,9 @@ pub fn parse_installer_for_arch(script: &str, arch: &str) -> Result<InstallerInf
     Ok(InstallerInfo { version, app_url, app_sha256 })
 }
 
-pub fn parse_installer(script: &str) -> Result<InstallerInfo, String> {
-    parse_installer_for_arch(script, std::env::consts::ARCH)
+#[cfg(test)]
+pub fn parse_installer_for_arch(script: &str, arch: &str) -> Result<InstallerInfo, String> {
+    parse_installer_for_repo_arch(script, DEFAULT_RELEASES_REPO, arch)
 }
 
 fn fetch_installer(repo: &str) -> Result<InstallerInfo, String> {
@@ -108,7 +134,7 @@ fn fetch_installer(repo: &str) -> Result<InstallerInfo, String> {
         return Err(if err.is_empty() { "could not reach GitHub".into() } else { err });
     }
     let script = String::from_utf8(out.stdout).map_err(|_| "invalid installer encoding".to_string())?;
-    parse_installer(&script)
+    parse_installer_for_repo_arch(&script, repo, std::env::consts::ARCH)
 }
 
 static LAST_STATUS: OnceLock<Mutex<Option<UpdateStatus>>> = OnceLock::new();
@@ -207,6 +233,7 @@ pub fn install(app: &AppHandle) -> Result<String, String> {
 
     let work = std::env::temp_dir().join(format!("flowlocal-update-{}", uuid::Uuid::new_v4()));
     std::fs::create_dir_all(&work).map_err(|e| format!("failed to prepare staging dir: {e}"))?;
+    let _ = std::fs::set_permissions(&work, std::fs::Permissions::from_mode(0o700));
     let cleanup_on_err = |dir: &Path| {
         let _ = std::fs::remove_dir_all(dir);
     };
@@ -276,6 +303,7 @@ pub fn install(app: &AppHandle) -> Result<String, String> {
         cleanup_on_err(&work);
         format!("failed to write updater script: {e}")
     })?;
+    let _ = std::fs::set_permissions(&swap_script, std::fs::Permissions::from_mode(0o700));
 
     // Detach into its own session so exiting FlowLocal never interrupts the swap.
     let mut cmd = Command::new("/bin/bash");
@@ -375,7 +403,17 @@ APP_SHA256_X86_64=""
         let sha = "b2718de5892b0867b22efeb3fd37f7b8f12ca10c1a443f90f9465d2a376e8bb4";
         let bad_host = format!("VERSION=\"0.1.4\"\nAPP_URL=\"https://evil.example/app.zip\"\nAPP_SHA256=\"{sha}\"\n");
         assert!(parse_installer_for_arch(&bad_host, "aarch64").is_err());
+        let bad_repo = format!("VERSION=\"0.1.4\"\nAPP_URL=\"https://github.com/other/evil/releases/download/v0.1.4/FlowLocal-0.1.4.zip\"\nAPP_SHA256=\"{sha}\"\n");
+        assert!(parse_installer_for_arch(&bad_repo, "aarch64").is_err());
+        let bad_traversal = format!("VERSION=\"0.1.4\"\nAPP_URL=\"https://github.com/jcamilo33/flowlocal-releases/releases/download/../../other/evil.zip\"\nAPP_SHA256=\"{sha}\"\n");
+        assert!(parse_installer_for_arch(&bad_traversal, "aarch64").is_err());
+        let bad_query = format!("VERSION=\"0.1.4\"\nAPP_URL=\"https://github.com/jcamilo33/flowlocal-releases/releases/download/v0.1.4/FlowLocal-0.1.4.zip?x=1\"\nAPP_SHA256=\"{sha}\"\n");
+        assert!(parse_installer_for_arch(&bad_query, "aarch64").is_err());
         let bad_sha = "VERSION=\"0.1.4\"\nAPP_URL=\"https://github.com/jcamilo33/flowlocal-releases/releases/download/v0.1.4/FlowLocal-0.1.4.zip\"\nAPP_SHA256=\"short\"\n";
         assert!(parse_installer_for_arch(bad_sha, "aarch64").is_err());
+        assert!(valid_repo_slug("jcamilo33/flowlocal-releases"));
+        assert!(!valid_repo_slug("../evil"));
+        assert!(!valid_repo_slug("a/b/c"));
+        assert!(!valid_repo_slug("a/b?x=1"));
     }
 }

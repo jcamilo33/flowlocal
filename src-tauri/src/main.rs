@@ -121,7 +121,7 @@ fn main() {
             }
 
             let controller = Controller::start(handle.clone(), store, data_dir.clone());
-            let settings = controller.settings.read().unwrap().clone();
+            let settings = controller.settings.read().unwrap_or_else(|e| e.into_inner()).clone();
             app.manage(controller);
 
             windows::setup_flowbar(&handle)?;

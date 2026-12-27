@@ -26,7 +26,7 @@ fn code(error: StoreError) -> String {
 #[tauri::command]
 pub fn history_list(ctl: Ctl, query: Option<String>, before: Option<Cursor>, limit: Option<usize>) -> Result<Value, String> {
     let limit = limit.unwrap_or(PAGE_SIZE).clamp(1, PAGE_SIZE);
-    let store = ctl.store.lock().unwrap();
+    let store = ctl.store.lock().unwrap_or_else(|e| e.into_inner());
     // one extra row tells whether another page exists
     let mut page = store.history_page(query.as_deref(), before.as_ref(), limit + 1).map_err(code)?;
     let more = page.len() > limit;
@@ -37,7 +37,7 @@ pub fn history_list(ctl: Ctl, query: Option<String>, before: Option<Cursor>, lim
 
 #[tauri::command]
 pub fn stats_get(ctl: Ctl) -> Result<stats::Stats, String> {
-    let store = ctl.store.lock().unwrap();
+    let store = ctl.store.lock().unwrap_or_else(|e| e.into_inner());
     let totals = store.totals().map_err(code)?;
     let days: BTreeSet<NaiveDate> = store
         .created_ats()
@@ -51,14 +51,14 @@ pub fn stats_get(ctl: Ctl) -> Result<stats::Stats, String> {
 
 #[tauri::command]
 pub fn history_copy(ctl: Ctl, id: String) -> Result<(), String> {
-    let text = ctl.store.lock().unwrap().get_dictation(&id).map_err(code)?.text;
+    let text = ctl.store.lock().unwrap_or_else(|e| e.into_inner()).get_dictation(&id).map_err(code)?.text;
     Pasteboard.set_text(&text);
     Ok(())
 }
 
 #[tauri::command]
 pub fn history_play(app: AppHandle, ctl: Ctl, id: String) -> Result<(), String> {
-    let dictation = ctl.store.lock().unwrap().get_dictation(&id).map_err(code)?;
+    let dictation = ctl.store.lock().unwrap_or_else(|e| e.into_inner()).get_dictation(&id).map_err(code)?;
     let path = dictation.audio_path.filter(|p| std::path::Path::new(p).exists()).ok_or_else(|| code(StoreError::NoAudio))?;
     app.run_on_main_thread(move || {
         macos::play_file(&path);
@@ -68,12 +68,12 @@ pub fn history_play(app: AppHandle, ctl: Ctl, id: String) -> Result<(), String> 
 
 #[tauri::command]
 pub fn history_delete(ctl: Ctl, id: String) -> Result<(), String> {
-    ctl.store.lock().unwrap().delete_dictation(&id).map_err(code)
+    ctl.store.lock().unwrap_or_else(|e| e.into_inner()).delete_dictation(&id).map_err(code)
 }
 
 #[tauri::command]
 pub fn dictionary_list(ctl: Ctl, kind: Kind, query: Option<String>, sort: Sort) -> Result<Vec<DictEntry>, String> {
-    ctl.store.lock().unwrap().dictionary_list(kind, query.as_deref(), sort).map_err(code)
+    ctl.store.lock().unwrap_or_else(|e| e.into_inner()).dictionary_list(kind, query.as_deref(), sort).map_err(code)
 }
 
 #[tauri::command]
@@ -87,13 +87,13 @@ pub fn dictionary_save(ctl: Ctl, id: Option<String>, phrase: String, replacement
 
 #[tauri::command]
 pub fn dictionary_delete(ctl: Ctl, id: String) -> Result<(), String> {
-    ctl.store.lock().unwrap().dictionary_delete(&id).map_err(code)
+    ctl.store.lock().unwrap_or_else(|e| e.into_inner()).dictionary_delete(&id).map_err(code)
 }
 
 #[tauri::command]
 pub fn settings_get(ctl: Ctl) -> Value {
     json!({
-        "settings": *ctl.settings.read().unwrap(),
+        "settings": *ctl.settings.read().unwrap_or_else(|e| e.into_inner()),
         "version": env!("CARGO_PKG_VERSION"),
         "permissions_ok": ctl.permissions_ok(),
         "missing_permissions": ctl.missing_permissions(),
@@ -106,10 +106,10 @@ pub fn settings_get(ctl: Ctl) -> Value {
 #[tauri::command]
 pub fn settings_set(app: AppHandle, ctl: Ctl, key: String, value: Value) -> Result<Settings, String> {
     let next = {
-        let store = ctl.store.lock().unwrap();
+        let store = ctl.store.lock().unwrap_or_else(|e| e.into_inner());
         Settings::set(&store, &key, &value).map_err(code)?
     };
-    *ctl.settings.write().unwrap() = next.clone();
+    *ctl.settings.write().unwrap_or_else(|e| e.into_inner()) = next.clone();
     match key.as_str() {
         "launch_at_login" => {
             let launcher = app.autolaunch();
@@ -191,7 +191,7 @@ pub(crate) fn resolve_audio_target(store: &flowlocal_core::store::Store, id: Opt
 #[tauri::command]
 pub fn open_audio_folder(ctl: Ctl, id: Option<String>) -> Result<(), String> {
     let target = {
-        let store = ctl.store.lock().unwrap();
+        let store = ctl.store.lock().unwrap_or_else(|e| e.into_inner());
         resolve_audio_target(&store, id.as_deref())?
     };
     match target {

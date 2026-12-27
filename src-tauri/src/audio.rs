@@ -76,7 +76,7 @@ impl Recorder {
                             }
                             if let Some(existing) = live.as_ref() {
                                 if existing.device == device {
-                                    existing.buffer.lock().unwrap().clear();
+                                    existing.buffer.lock().unwrap_or_else(|e| e.into_inner()).clear();
                                     existing.capturing.store(true, Ordering::Relaxed);
                                     let _ = reply.send(Ok(()));
                                     continue;
@@ -94,7 +94,7 @@ impl Recorder {
                         }
                         Msg::Peek { from, reply } => {
                             let fresh = match &live {
-                                Some(l) => resample_from(&l.buffer.lock().unwrap(), l.rate, from),
+                                Some(l) => resample_from(&l.buffer.lock().unwrap_or_else(|e| e.into_inner()), l.rate, from),
                                 None => Vec::new(),
                             };
                             let _ = reply.send(fresh);
@@ -106,7 +106,7 @@ impl Recorder {
                             } else if always_on_mode {
                                 if let Some(l) = live.as_ref() {
                                     l.capturing.store(false, Ordering::Relaxed);
-                                    let captured = std::mem::take(&mut *l.buffer.lock().unwrap());
+                                    let captured = std::mem::take(&mut *l.buffer.lock().unwrap_or_else(|e| e.into_inner()));
                                     resample(&captured, l.rate)
                                 } else {
                                     Vec::new()
@@ -114,7 +114,7 @@ impl Recorder {
                             } else if let Some(l) = live.take() {
                                 let Live { _stream, buffer, rate, .. } = l;
                                 drop(_stream);
-                                let captured = std::mem::take(&mut *buffer.lock().unwrap());
+                                let captured = std::mem::take(&mut *buffer.lock().unwrap_or_else(|e| e.into_inner()));
                                 resample(&captured, rate)
                             } else {
                                 Vec::new()
@@ -129,19 +129,19 @@ impl Recorder {
     }
 
     pub fn configure(&self, always_on: bool, device: Option<String>) {
-        let _ = self.tx.lock().unwrap().send(Msg::Configure { always_on, device });
+        let _ = self.tx.lock().unwrap_or_else(|e| e.into_inner()).send(Msg::Configure { always_on, device });
     }
 
     pub fn start(&self, device: Option<String>, always_on: bool) -> Result<(), String> {
         let (reply, rx) = channel();
-        self.tx.lock().unwrap().send(Msg::Start { device, always_on, reply }).map_err(|e| e.to_string())?;
+        self.tx.lock().unwrap_or_else(|e| e.into_inner()).send(Msg::Start { device, always_on, reply }).map_err(|e| e.to_string())?;
         rx.recv().map_err(|e| e.to_string())?
     }
 
     /// Stops the microphone and returns what it captured, at 16 kHz mono.
     pub fn stop(&self) -> Vec<f32> {
         let (reply, rx) = channel();
-        if self.tx.lock().unwrap().send(Msg::Stop { reply }).is_err() {
+        if self.tx.lock().unwrap_or_else(|e| e.into_inner()).send(Msg::Stop { reply }).is_err() {
             return Vec::new();
         }
         rx.recv().unwrap_or_default()
@@ -151,7 +151,7 @@ impl Recorder {
     /// values `stop` will return at those positions.
     pub fn peek(&self, from: usize) -> Vec<f32> {
         let (reply, rx) = channel();
-        if self.tx.lock().unwrap().send(Msg::Peek { from, reply }).is_err() {
+        if self.tx.lock().unwrap_or_else(|e| e.into_inner()).send(Msg::Peek { from, reply }).is_err() {
             return Vec::new();
         }
         rx.recv().unwrap_or_default()
@@ -214,7 +214,7 @@ fn open(device_name: Option<&str>, saved_device: Option<String>, level: Arc<Atom
         if !cap_flag.load(Ordering::Relaxed) {
             return;
         }
-        let mut buf = sink.lock().unwrap();
+        let mut buf = sink.lock().unwrap_or_else(|e| e.into_inner());
         let start = buf.len();
         buf.extend(mono);
         let block = &buf[start..];

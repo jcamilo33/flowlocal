@@ -14,7 +14,7 @@ flowlocal-engine = { path = "../crates/engine" }
 # dev server and nothing is fetched at run time.
 tauri = { version = "2", features = ["custom-protocol", "macos-private-api", "tray-icon", "image-png"] }
 tauri-plugin-autostart = "2"
-tauri-nspanel = { git = "https://github.com/ahkohd/tauri-nspanel", branch = "v2.1" }
+tauri-nspanel = { git = "https://github.com/ahkohd/tauri-nspanel", rev = "3ffa93ed14e0f8e857e43619b4157f2a685d35a4" }
 cpal = "0.15"
 hound = "3.5"
 objc2 = "0.6"

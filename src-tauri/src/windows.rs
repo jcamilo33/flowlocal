@@ -76,7 +76,7 @@ pub fn place_flowbar(app: &AppHandle) {
     let (ax, ay) = (area.position.x as f64 / scale, area.position.y as f64 / scale);
     let (aw, ah) = (area.size.width as f64 / scale, area.size.height as f64 / scale);
     let origin = (ax + (aw - FLOWBAR_SIZE.0) / 2.0, ay + ah - FLOWBAR_SIZE.1);
-    *FLOWBAR_ORIGIN.lock().unwrap() = origin;
+    *FLOWBAR_ORIGIN.lock().unwrap_or_else(|e| e.into_inner()) = origin;
     let _ = window.set_position(LogicalPosition::new(origin.0, origin.1));
 }
 
@@ -96,7 +96,7 @@ pub fn update_flowbar_hit_area(app: &AppHandle, state: State) {
 
 fn pointer_inside((width, height): (f64, f64)) -> bool {
     let Some((px, py)) = macos::pointer_location() else { return false };
-    let (x, y) = *FLOWBAR_ORIGIN.lock().unwrap();
+    let (x, y) = *FLOWBAR_ORIGIN.lock().unwrap_or_else(|e| e.into_inner());
     let centre = x + FLOWBAR_SIZE.0 / 2.0;
     let bottom = y + FLOWBAR_SIZE.1;
     (px - centre).abs() <= width / 2.0 && py <= bottom && py >= bottom - height

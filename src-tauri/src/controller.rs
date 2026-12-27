@@ -128,7 +128,7 @@ impl Controller {
     }
 
     pub fn state(&self) -> State {
-        self.session.lock().unwrap().state()
+        self.session.lock().unwrap_or_else(|e| e.into_inner()).state()
     }
 
     pub fn permissions_ok(&self) -> bool {
@@ -161,7 +161,7 @@ impl Controller {
 
     pub fn sync_recorder(&self) {
         let (always_on, saved) = {
-            let s = self.settings.read().unwrap();
+            let s = self.settings.read().unwrap_or_else(|e| e.into_inner());
             (s.always_on_microphone, s.microphone.clone())
         };
         let device = if !always_on || saved == flowlocal_core::settings::AUTO_DEVICE {
@@ -176,7 +176,7 @@ impl Controller {
         if let Ok(secs) = std::env::var("FLOWLOCAL_MODEL_IDLE_SECS").ok().and_then(|s| s.parse::<u64>().ok()).ok_or(()) {
             return (secs > 0).then(|| Duration::from_secs(secs));
         }
-        let secs = self.settings.read().unwrap().model_unload_secs;
+        let secs = self.settings.read().unwrap_or_else(|e| e.into_inner()).model_unload_secs;
         (secs > 0).then(|| Duration::from_secs(secs))
     }
 
@@ -196,19 +196,19 @@ impl Controller {
     /// Feeds one input to the session; true when a key event must be dropped.
     pub fn input(&self, input: Input) -> bool {
         let (outcome, before, after) = {
-            let settings = self.settings.read().unwrap();
+            let settings = self.settings.read().unwrap_or_else(|e| e.into_inner());
             let cfg = Config {
                 permissions_ok: self.permissions_ok(),
                 sounds: settings.sounds,
                 mute_while_dictating: settings.mute_while_dictating,
                 activation: settings.shortcut_activation,
             };
-            let mut session = self.session.lock().unwrap();
+            let mut session = self.session.lock().unwrap_or_else(|e| e.into_inner());
             let before = session.state();
             let outcome = session.handle(input, self.started.elapsed().as_millis() as u64, &cfg);
             (outcome, before, session.state())
         };
-        let tx = self.commands.lock().unwrap();
+        let tx = self.commands.lock().unwrap_or_else(|e| e.into_inner());
         for command in outcome.commands {
             let _ = tx.send(command);
         }
@@ -251,7 +251,7 @@ impl Controller {
                             held = None;
                             focused_app = macos::frontmost_bundle_id();
                             let (saved, always_on) = {
-                                let s = self.settings.read().unwrap();
+                                let s = self.settings.read().unwrap_or_else(|e| e.into_inner());
                                 (s.microphone.clone(), s.always_on_microphone)
                             };
                             let device = if saved == flowlocal_core::settings::AUTO_DEVICE {
@@ -332,17 +332,17 @@ impl Controller {
     fn transcribe_pieces(&self, stopped: &Receiver<()>) -> Done {
         let mut done = Done::default();
         let mut pending: Vec<f32> = Vec::new();
-        let languages = self.settings.read().unwrap().languages.clone();
+        let languages = self.settings.read().unwrap_or_else(|e| e.into_inner()).languages.clone();
         let mut prompt: Option<String> = None;
         while let Err(RecvTimeoutError::Timeout) = stopped.recv_timeout(Duration::from_millis(400)) {
             pending.extend(self.recorder.peek(done.consumed + pending.len()));
             if pending.len() < PIECE_MAX {
                 continue;
             }
-            let engine = self.engine.lock().unwrap();
+            let engine = self.engine.lock().unwrap_or_else(|e| e.into_inner());
             let Some(engine) = engine.as_ref() else { continue };
             let prompt = prompt.get_or_insert_with(|| {
-                self.store.lock().unwrap().entries().map(|e| initial_prompt(&e)).unwrap_or_default()
+                self.store.lock().unwrap_or_else(|e| e.into_inner()).entries().map(|e| initial_prompt(&e)).unwrap_or_default()
             });
             let cut = quiet_cut(&pending, PIECE_MIN, PIECE_MAX);
             let codes = languages.codes();
@@ -360,7 +360,7 @@ impl Controller {
                     break;
                 }
             }
-            *self.engine_used.lock().unwrap() = Instant::now();
+            *self.engine_used.lock().unwrap_or_else(|e| e.into_inner()) = Instant::now();
             pending.drain(..cut);
             done.consumed += cut;
         }
@@ -390,24 +390,24 @@ impl Controller {
         }
         let rest = samples.get(done.consumed..).unwrap_or_default();
         let (languages, fuzzy_dictionary) = {
-            let s = self.settings.read().unwrap();
+            let s = self.settings.read().unwrap_or_else(|e| e.into_inner());
             (s.languages.clone(), s.fuzzy_dictionary)
         };
         let codes = languages.codes();
         let prompt = {
-            let store = self.store.lock().unwrap();
+            let store = self.store.lock().unwrap_or_else(|e| e.into_inner());
             initial_prompt(&store.entries().map_err(|e| e.code().to_string())?)
         };
         let deadline = Instant::now() + Duration::from_secs(60);
         let output = loop {
-            let engine = self.engine.lock().unwrap();
+            let engine = self.engine.lock().unwrap_or_else(|e| e.into_inner());
             if let Some(engine) = engine.as_ref() {
                 let output = if done.texts.is_empty() {
                     engine.transcribe(rest, &codes, &prompt)
                 } else {
                     engine.transcribe_rest(rest, &codes, &prompt)
                 };
-                *self.engine_used.lock().unwrap() = Instant::now();
+                *self.engine_used.lock().unwrap_or_else(|e| e.into_inner()) = Instant::now();
                 break output?;
             }
             drop(engine);
@@ -423,7 +423,7 @@ impl Controller {
         let latency_ms = released.elapsed().as_millis() as i64;
 
         let id = uuid::Uuid::new_v4().to_string();
-        let store = self.store.lock().unwrap();
+        let store = self.store.lock().unwrap_or_else(|e| e.into_inner());
         let audio_path = store.audio_dir().join(format!("{id}.wav"));
         let audio_path = match audio::write_wav(&audio_path, samples) {
             Ok(()) => Some(audio_path.to_string_lossy().into_owned()),
@@ -472,14 +472,14 @@ impl Controller {
     }
 
     pub fn ensure_engine(self: Arc<Self>) {
-        *self.engine_used.lock().unwrap() = Instant::now();
+        *self.engine_used.lock().unwrap_or_else(|e| e.into_inner()) = Instant::now();
         if self.model_loaded() || self.engine_loading.swap(true, Ordering::Relaxed) {
             return;
         }
         std::thread::spawn(move || {
             flowlocal_engine::silence_logs();
             match Engine::load(&flowlocal_engine::default_model_path()) {
-                Ok(engine) => *self.engine.lock().unwrap() = Some(engine),
+                Ok(engine) => *self.engine.lock().unwrap_or_else(|e| e.into_inner()) = Some(engine),
                 Err(e) => {
                     eprintln!("flowlocal: could not load the speech model: {e}");
                     self.emit_notice("model_load_failed", "Speech model missing or failed to load", "error");
@@ -490,7 +490,7 @@ impl Controller {
     }
 
     fn unload_idle_engine(&self) {
-        let idle_for = self.engine_used.lock().unwrap().elapsed();
+        let idle_for = self.engine_used.lock().unwrap_or_else(|e| e.into_inner()).elapsed();
         let Ok(mut engine) = self.engine.try_lock() else { return };
         if should_unload(engine.is_some(), self.state() == State::Idle, idle_for, self.model_idle()) {
             *engine = None;
@@ -539,7 +539,7 @@ impl Controller {
                     let ptt_down = AtomicBool::new(false);
                     let space_taken = AtomicBool::new(false);
                     let installed = hotkeys::run_tap(move |kind, keycode, flags| {
-                        let ptt = me.settings.read().unwrap().ptt_key;
+                        let ptt = me.settings.read().unwrap_or_else(|e| e.into_inner()).ptt_key;
                         match hotkeys::classify(kind, keycode, flags, ptt) {
                             Some(Key::PttDown) => {
                                 if !ptt_down.swap(true, Ordering::Relaxed) {
@@ -564,7 +564,7 @@ impl Controller {
                             Some(Key::PasteLast) => {
                                 let me = me.clone();
                                 std::thread::spawn(move || {
-                                    let store = me.store.lock().unwrap();
+                                    let store = me.store.lock().unwrap_or_else(|e| e.into_inner());
                                     let mut clipboard = MacPasteboard::new(me.app.clone());
                                     let mut keys = CommandV { receipt_tracked: true };
                                     let _ = pipeline::paste_last(&store, &mut clipboard, &mut keys);
@@ -572,7 +572,7 @@ impl Controller {
                                 true
                             }
                             Some(Key::CopyLast) => {
-                                let store = me.store.lock().unwrap();
+                                let store = me.store.lock().unwrap_or_else(|e| e.into_inner());
                                 let _ = pipeline::copy_last(&store, &mut Pasteboard);
                                 true
                             }
