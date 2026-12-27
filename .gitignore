@@ -1,0 +1,6 @@
+target/
+node_modules/
+*.running.tmp.png
+.DS_Store
+/src-tauri/gen/
+/dist/

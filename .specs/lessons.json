@@ -1,0 +1,117 @@
+{
+  "schema": 1,
+  "promote_threshold": 2,
+  "window_days": 45,
+  "quarantine_threshold": 2,
+  "next_id": 7,
+  "lessons": [
+    {
+      "id": "L-001",
+      "key": "surviving_mutant::a global key rule that lives in the shell needs its own proof on the key classifier a core pipeline test does not see which keys reach it",
+      "text": "A global-key rule that lives in the shell needs its own proof on the key classifier; a core pipeline test does not see which keys reach it.",
+      "signal": "surviving_mutant",
+      "scope": "shell",
+      "status": "candidate",
+      "features": [
+        "flowlocal"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C14 / src-tauri/src/hotkeys.rs (shell)"
+      ],
+      "created": "2026-11-11T13:45:12Z",
+      "last_seen": "2026-11-11T13:45:12Z"
+    },
+    {
+      "id": "L-002",
+      "key": "surviving_mutant::a whole word rule is asserted on both sides of the phrase one example glued on the left one glued on the right",
+      "text": "A whole-word rule is asserted on both sides of the phrase: one example glued on the left, one glued on the right.",
+      "signal": "surviving_mutant",
+      "scope": "core",
+      "status": "candidate",
+      "features": [
+        "flowlocal"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C20 / crates/core/src/format.rs (core)"
+      ],
+      "created": "2026-11-11T13:45:12Z",
+      "last_seen": "2026-11-11T13:45:12Z"
+    },
+    {
+      "id": "L-003",
+      "key": "surviving_mutant::when a criterion says an action updates another area the test asserts that area after the action not only the list it removed from",
+      "text": "When a criterion says an action updates another area, the test asserts that area after the action, not only the list it removed from.",
+      "signal": "surviving_mutant",
+      "scope": "ui",
+      "status": "candidate",
+      "features": [
+        "flowlocal"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C45 / ui/src/hub.js (ui)"
+      ],
+      "created": "2026-11-11T13:45:12Z",
+      "last_seen": "2026-11-11T13:45:12Z"
+    },
+    {
+      "id": "L-004",
+      "key": "ac_gap::non speech filters are tested with the model s real outputs in the user s language parenthesised sounds music notes bare punctuation not only the english tokens",
+      "text": "Non-speech filters are tested with the model's real outputs in the user's language (parenthesised sounds, music notes, bare punctuation), not only the English tokens.",
+      "signal": "ac_gap",
+      "scope": "core",
+      "status": "candidate",
+      "features": [
+        "flowlocal"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "AC 9, AC 15 / format.rs (core)"
+      ],
+      "created": "2026-11-11T13:45:12Z",
+      "last_seen": "2026-11-11T13:45:12Z"
+    },
+    {
+      "id": "L-005",
+      "key": "spec_deviation::read every label in a binding capture before writing the check a label that departs from it is asked and listed in differences from the source",
+      "text": "Read every label in a binding capture before writing the check; a label that departs from it is asked and listed in Differences from the source.",
+      "signal": "spec_deviation",
+      "scope": "ui",
+      "status": "candidate",
+      "features": [
+        "flowlocal"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C59 / captures/settings-general.png (ui)"
+      ],
+      "created": "2026-11-11T13:45:12Z",
+      "last_seen": "2026-11-11T13:45:12Z"
+    },
+    {
+      "id": "L-006",
+      "key": "spec_precision_gap::a claim about what an external engine receives is proven through the engine by an output that changes with the input not by how the string is built",
+      "text": "A claim about what an external engine receives is proven through the engine, by an output that changes with the input, not by how the string is built.",
+      "signal": "spec_precision_gap",
+      "scope": "engine",
+      "status": "candidate",
+      "features": [
+        "flowlocal"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C24 / crates/engine/tests/transcribe.rs (engine)"
+      ],
+      "created": "2026-11-11T13:45:12Z",
+      "last_seen": "2026-11-11T13:45:12Z"
+    }
+  ]
+}

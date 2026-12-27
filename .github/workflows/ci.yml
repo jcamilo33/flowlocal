@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test-macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+
+      - name: Run core tests
+        run: scripts/prove.sh core
+
+      - name: Run shell tests
+        run: scripts/prove.sh shell
+
+      - name: Run UI tests
+        run: node --test ui/tests/*.test.mjs
+
+      - name: Run offline security audit
+        run: scripts/offline.sh
+
+      - name: Check workspace build (arm64)
+        run: scripts/prove.sh build
+
+      - name: Check Intel CPU-only build (x86_64)
+        run: cargo check --workspace --target x86_64-apple-darwin
