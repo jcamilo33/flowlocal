@@ -470,6 +470,24 @@ pub fn open_privacy_settings(pane: &str) {
     let _ = std::process::Command::new("/usr/bin/open").arg(url).spawn();
 }
 
+pub fn is_quarantined() -> bool {
+    let Ok(exe) = std::env::current_exe() else { return false };
+    let Some(app_dir) = exe
+        .parent()
+        .and_then(|p| p.parent())
+        .and_then(|p| p.parent())
+        .filter(|p| p.extension().and_then(|e| e.to_str()) == Some("app"))
+    else {
+        return false;
+    };
+    std::process::Command::new("/usr/bin/xattr")
+        .args(["-p", "com.apple.quarantine"])
+        .arg(app_dir)
+        .output()
+        .map(|o| o.status.success())
+        .unwrap_or(false)
+}
+
 pub fn open_folder(path: &std::path::Path) -> Result<(), String> {
     let status = std::process::Command::new("/usr/bin/open")
         .arg(path)

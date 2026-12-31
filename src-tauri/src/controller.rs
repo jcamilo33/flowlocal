@@ -93,6 +93,7 @@ impl Controller {
     pub fn start(app: AppHandle, store: Store, data_dir: PathBuf) -> Arc<Controller> {
         let settings = Settings::load(&store).unwrap_or_default();
         let preload = settings.model_unload_secs == 0;
+        let onboarding_completed = settings.onboarding_completed;
         let (tx, rx) = channel();
         let controller = Arc::new(Controller {
             app,
@@ -112,11 +113,13 @@ impl Controller {
             muted_by_us: AtomicBool::new(false),
         });
         controller.refresh_permissions();
-        if !macos::accessibility_granted() {
-            macos::request_accessibility();
+        if onboarding_completed {
+            if !macos::accessibility_granted() {
+                macos::request_accessibility();
+            }
+            ask_microphone();
         }
         eprintln!("flowlocal: accessibility {}, microphone {:?}", macos::accessibility_granted(), macos::microphone_access());
-        ask_microphone();
         controller.sync_recorder();
         if preload {
             controller.clone().ensure_engine();
@@ -181,7 +184,7 @@ impl Controller {
     }
 
     /// Returns whether permissions changed.
-    fn refresh_permissions(&self) -> bool {
+    pub fn refresh_permissions(&self) -> bool {
         let mic = audio::input_is_file() || macos::microphone_access() == MicAccess::Granted;
         let missing = u8::from(!macos::accessibility_granted()) | (u8::from(!mic) << 1);
         self.permissions_ok.store(missing == 0, Ordering::Relaxed);
@@ -195,6 +198,10 @@ impl Controller {
 
     /// Feeds one input to the session; true when a key event must be dropped.
     pub fn input(&self, input: Input) -> bool {
+        if input == Input::PttDown && !self.permissions_ok() {
+            self.emit_notice("permissions_missing", "Grant Microphone and Accessibility to dictate", "error");
+            return false;
+        }
         let (outcome, before, after) = {
             let settings = self.settings.read().unwrap_or_else(|e| e.into_inner());
             let cfg = Config {

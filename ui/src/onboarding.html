@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FlowLocal</title>
+<link rel="stylesheet" href="onboarding.css">
+</head>
+<body>
+<div class="window-shell">
+  <div id="onboarding-window" class="onboarding-window" role="dialog" aria-label="FlowLocal Onboarding">
+    <canvas id="grain-canvas" class="surface-noise" aria-hidden="true"></canvas>
+
+    <!-- ACT 0: WELCOME BLOOM -->
+    <section id="welcome-layer" class="welcome-layer">
+      <canvas id="aurora-canvas" aria-hidden="true"></canvas>
+      <div id="liquid-portal" class="liquid-portal" aria-hidden="true"></div>
+
+      <button id="welcome-close" class="glass-circle-btn welcome-close" aria-label="Close onboarding" title="Close onboarding">✕</button>
+
+      <div class="welcome-center" data-tauri-drag-region>
+        <div class="orb-stage">
+          <div class="orb-aura"></div>
+          <div class="orb-swirl"></div>
+          <div class="orb-ring"></div>
+          <div class="orb-ring inner"></div>
+          <div id="hero-brand-mark" class="hero-brand-mark">
+            <div class="hero-wave" aria-hidden="true"><i></i><i></i><i></i></div>
+          </div>
+        </div>
+
+        <h1 class="welcome-headline">
+          <span class="focus-word" id="hw-1">Meet</span>
+          <span class="focus-word" id="hw-2">FlowLocal.</span>
+        </h1>
+        <p id="welcome-sub" class="welcome-subtitle"></p>
+
+        <button id="welcome-cta" class="liquid-glass-pill">
+          <span id="welcome-cta-text">Let's do it!</span>
+          <span class="pill-arrow">→</span>
+        </button>
+
+        <div id="welcome-meta" class="welcome-meta">
+          <span id="welcome-enter-hint">Press Enter ↵</span>
+          <span>•</span>
+          <button id="welcome-sound-toggle" class="glass-chip compact-chip">♪ Sound Chime: On</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHROME HEADER -->
+    <header class="chrome-header" data-tauri-drag-region>
+      <div class="brand-lockup" data-tauri-drag-region>
+        <div id="header-brand-icon" class="brand-icon-slot">
+          <svg viewBox="0 0 24 24"><path d="M9 10.5v3M12 8v8M15 10.5v3"/></svg>
+        </div>
+        <span class="brand-name">FlowLocal</span>
+      </div>
+
+      <nav id="step-rail" class="step-rail" aria-label="Onboarding steps"></nav>
+
+      <div class="chrome-right">
+        <button id="replay-welcome-btn" class="glass-circle-btn" title="Replay intro" aria-label="Replay intro">✦</button>
+        <button id="lang-btn" class="glass-chip" aria-label="Switch language">
+          <span aria-hidden="true">🌐</span>
+          <span id="lang-label">English</span>
+          <span class="caret" aria-hidden="true">▾</span>
+        </button>
+        <button id="close-btn" class="glass-circle-btn" aria-label="Close onboarding" title="Close onboarding">✕</button>
+      </div>
+    </header>
+
+    <!-- MAIN STAGE -->
+    <div id="main-stage" class="main-stage">
+      <div id="split-layout" class="split-layout">
+        <aside class="instruction-panel">
+          <div id="step-overline" class="step-overline"></div>
+          <h2 id="step-title" class="step-title"></h2>
+          <p id="step-subtitle" class="step-subtitle"></p>
+
+          <div id="challenges-list" class="challenges"></div>
+
+          <button id="demo-status-card" class="demo-status-card">
+            <div class="demo-overline">
+              <span id="demo-overline-text">Interactive Demo</span>
+              <span class="demo-refresh" aria-hidden="true">↻</span>
+            </div>
+            <div id="demo-prompt" class="demo-prompt"></div>
+          </button>
+
+          <div id="privacy-band" class="privacy-band" hidden>
+            <div id="privacy-band-overline" class="privacy-band-overline">No matter what you choose</div>
+            <div class="privacy-promise">
+              <div class="privacy-promise-icon">🔒</div>
+              <div><strong id="pp-1-t"></strong><span id="pp-1-d"></span></div>
+            </div>
+            <div class="privacy-promise">
+              <div class="privacy-promise-icon">⚡</div>
+              <div><strong id="pp-2-t"></strong><span id="pp-2-d"></span></div>
+            </div>
+            <div class="privacy-promise">
+              <div class="privacy-promise-icon">↺</div>
+              <div><strong id="pp-3-t"></strong><span id="pp-3-d"></span></div>
+            </div>
+          </div>
+
+          <div class="tip-footer">
+            <span aria-hidden="true">ⓘ</span>
+            <span id="step-tip"></span>
+          </div>
+
+          <div class="escape-hint">
+            <span class="kbd">esc</span>
+            <span id="esc-label">Close onboarding</span>
+          </div>
+        </aside>
+
+        <section id="mock-host" class="mock-host">
+          <div class="mock-watermark" aria-hidden="true"></div>
+          <div class="mock-macos-bar" aria-hidden="true">
+            <div class="mock-bar-left">
+              <span></span>
+              <strong id="mock-menubar-app">Notes</strong>
+              <span>File</span><span>Edit</span><span>View</span>
+            </div>
+            <div class="mock-notch"></div>
+            <div class="mock-bar-right">
+              <span>🎙</span><span>Wi-Fi</span><span>100%</span>
+            </div>
+          </div>
+          <div id="stage-body" class="stage-body"></div>
+        </section>
+
+        <div id="floating-action-bar" class="floating-action-bar">
+          <button id="btn-skip" class="action-seg">Skip</button>
+          <div class="action-sep" aria-hidden="true"></div>
+          <button id="btn-continue" class="action-seg">
+            <span id="btn-continue-label">Continue</span>
+            <span class="return-chip" aria-hidden="true">↵</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- ACT 5: COMPLETION -->
+      <div id="completion-view" class="completion-view" hidden>
+        <div id="completion-icon" class="completion-icon">
+          <svg viewBox="0 0 24 24"><path d="M9 10.5v3M12 8v8M15 10.5v3"/></svg>
+        </div>
+        <div id="comp-overline" class="completion-overline">SETUP COMPLETE</div>
+        <h2 id="comp-title" class="completion-title">You're All Set!</h2>
+        <p id="comp-sub" class="completion-sub"></p>
+
+        <div class="bento-grid">
+          <div class="bento-card">
+            <div class="bento-top"><div class="bento-ico">🎙</div><span id="b1-key" class="kbd">fn</span></div>
+            <strong id="b1-t"></strong>
+            <p id="b1-d"></p>
+          </div>
+          <div class="bento-card">
+            <div class="bento-top"><div class="bento-ico">⚡</div><span class="kbd">⌥ / ⌘</span></div>
+            <strong id="b2-t"></strong>
+            <p id="b2-d"></p>
+          </div>
+          <div class="bento-card">
+            <div class="bento-top"><div class="bento-ico">📖</div><span class="kbd">⌘2</span></div>
+            <strong id="b3-t"></strong>
+            <p id="b3-d"></p>
+          </div>
+          <div class="bento-card">
+            <div class="bento-top"><div class="bento-ico">▣</div><span class="kbd">⌘,</span></div>
+            <strong id="b4-t"></strong>
+            <p id="b4-d"></p>
+          </div>
+        </div>
+
+        <div class="community-pills">
+          <button id="comp-prefs" class="glass-chip"></button>
+          <button id="comp-review" class="glass-chip"></button>
+        </div>
+
+        <button id="btn-start-using" class="start-cta">
+          <span id="comp-cta">Start Using FlowLocal</span>
+          <span class="return-chip" aria-hidden="true">↵</span>
+        </button>
+        <div id="comp-esc-hint" class="review-esc"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="onboarding.js"></script>
+</body>
+</html>

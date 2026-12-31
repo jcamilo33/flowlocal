@@ -101,6 +101,7 @@ export const DEFAULT_SETTINGS = {
   fuzzy_dictionary: true,
   model_unload_secs: 300,
   sidebar_open: true,
+  onboarding_completed: false,
 };
 
 /** An in-memory stand-in for the Rust commands the hub calls. */
@@ -108,6 +109,8 @@ export function fakeBackend(overrides = {}) {
   const state = {
     settings: { ...DEFAULT_SETTINGS },
     permissions_ok: true,
+    model_present: true,
+    permissions: { accessibility: true, microphone: "granted", quarantined: false },
     secure_input: false,
     version: "0.1.0",
     devices: { devices: ["MacBook Pro Microphone", "AirPods"], default: "MacBook Pro Microphone" },
@@ -127,6 +130,7 @@ export function fakeBackend(overrides = {}) {
       secure_input: state.secure_input,
       missing_permissions: state.missing_permissions,
       default_microphone: state.devices.default,
+      model_present: state.model_present,
     }),
     settings_set: ({ key, value }) => {
       state.settings[key] = value;
@@ -134,6 +138,25 @@ export function fakeBackend(overrides = {}) {
     },
     devices_list: () => state.devices,
     open_permissions: () => null,
+    permissions_status: () => ({
+      accessibility: state.permissions.accessibility,
+      microphone: state.permissions.microphone,
+      permissions_ok: state.permissions.accessibility && state.permissions.microphone === "granted",
+      quarantined: state.permissions.quarantined,
+    }),
+    request_microphone_permission: () => {
+      if (state.permissions.microphone === "not_asked") state.permissions.microphone = "granted";
+      return handlers.permissions_status();
+    },
+    request_accessibility_permission: () => {
+      return handlers.permissions_status();
+    },
+    open_onboarding: () => null,
+    complete_onboarding: ({ openHub }) => {
+      state.settings.onboarding_completed = true;
+      state.last_complete_open_hub = Boolean(openHub);
+      return null;
+    },
     open_audio_folder: () => null,
     update_cached: () => (state.latest_version && state.latest_version !== state.version ? { current: state.version, latest: state.latest_version, available: true, repo: "jcamilo33/flowlocal-releases" } : null),
     update_check: () => ({ current: state.version, latest: state.latest_version || state.version, available: Boolean(state.latest_version && state.latest_version !== state.version), repo: "jcamilo33/flowlocal-releases" }),

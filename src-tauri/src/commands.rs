@@ -100,6 +100,7 @@ pub fn settings_get(ctl: Ctl) -> Value {
         "secure_input": ctl.secure_input(),
         "default_microphone": audio::default_device_name(),
         "model_loaded": ctl.model_loaded(),
+        "model_present": flowlocal_engine::default_model_path().is_file(),
     })
 }
 
@@ -153,6 +154,69 @@ pub fn open_permissions() {
         MicAccess::Denied => macos::open_privacy_settings("Privacy_Microphone"),
         MicAccess::Granted => {}
     }
+}
+
+pub(crate) fn build_permissions_status(accessibility: bool, mic: MicAccess, quarantined: bool) -> Value {
+    let microphone = match mic {
+        MicAccess::NotAsked => "not_asked",
+        MicAccess::Denied => "denied",
+        MicAccess::Granted => "granted",
+    };
+    json!({
+        "accessibility": accessibility,
+        "microphone": microphone,
+        "permissions_ok": accessibility && mic == MicAccess::Granted,
+        "quarantined": quarantined,
+    })
+}
+
+#[tauri::command]
+pub fn permissions_status(ctl: Ctl) -> Value {
+    ctl.refresh_permissions();
+    build_permissions_status(
+        macos::accessibility_granted(),
+        macos::microphone_access(),
+        macos::is_quarantined(),
+    )
+}
+
+#[tauri::command]
+pub fn request_microphone_permission(ctl: Ctl) -> Value {
+    match macos::microphone_access() {
+        MicAccess::NotAsked => crate::controller::ask_microphone(),
+        MicAccess::Denied => macos::open_privacy_settings("Privacy_Microphone"),
+        MicAccess::Granted => {}
+    }
+    permissions_status(ctl)
+}
+
+#[tauri::command]
+pub fn request_accessibility_permission(ctl: Ctl) -> Value {
+    if !macos::request_accessibility() {
+        macos::open_privacy_settings("Privacy_Accessibility");
+    }
+    permissions_status(ctl)
+}
+
+#[tauri::command]
+pub fn open_onboarding(app: AppHandle) {
+    windows::show_onboarding(&app);
+}
+
+#[tauri::command]
+pub fn complete_onboarding(app: AppHandle, ctl: Ctl, open_hub: Option<bool>) -> Result<(), String> {
+    let next = {
+        let store = ctl.store.lock().unwrap_or_else(|e| e.into_inner());
+        Settings::set(&store, "onboarding_completed", &json!(true)).map_err(code)?
+    };
+    *ctl.settings.write().unwrap_or_else(|e| e.into_inner()) = next;
+    ctl.refresh_permissions();
+    windows::hide_onboarding(&app);
+    if open_hub.unwrap_or(false) {
+        windows::show_hub(&app);
+    }
+    let _ = app.emit("settings:changed", ());
+    Ok(())
 }
 
 #[tauri::command]
@@ -270,5 +334,36 @@ mod tests {
         assert_eq!(resolve_audio_target(&store, Some("d1")).unwrap(), AudioTarget::RevealFile(wav));
         assert_eq!(resolve_audio_target(&store, Some("d2")).unwrap_err(), "no_audio");
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn builds_permissions_status_payload() {
+        assert_eq!(
+            build_permissions_status(false, MicAccess::NotAsked, false),
+            json!({
+                "accessibility": false,
+                "microphone": "not_asked",
+                "permissions_ok": false,
+                "quarantined": false,
+            })
+        );
+        assert_eq!(
+            build_permissions_status(true, MicAccess::Denied, true),
+            json!({
+                "accessibility": true,
+                "microphone": "denied",
+                "permissions_ok": false,
+                "quarantined": true,
+            })
+        );
+        assert_eq!(
+            build_permissions_status(true, MicAccess::Granted, false),
+            json!({
+                "accessibility": true,
+                "microphone": "granted",
+                "permissions_ok": true,
+                "quarantined": false,
+            })
+        );
     }
 }

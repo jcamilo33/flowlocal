@@ -170,6 +170,21 @@
     const missing = info.missing_permissions || [];
     const names = missing.length === 1 ? (missing[0] === "microphone" ? "Microphone" : "Accessibility") : "Accessibility and Microphone";
     $("permission-notice").querySelector("span").textContent = `FlowLocal needs ${names} access`;
+    const health = $("settings-health-notice");
+    if (health) {
+      const missingModel = info.model_present === false;
+      const missingPerms = info.permissions_ok === false;
+      health.hidden = !(missingPerms || missingModel);
+      if (!health.hidden) {
+        $("settings-health-title").textContent = missingPerms
+          ? `FlowLocal needs ${names} access`
+          : "Speech model missing";
+        $("settings-health-sub").textContent = missingPerms
+          ? "Shortcuts will not trigger until Accessibility and Microphone are allowed in macOS System Settings."
+          : "Run install.sh to download ggml-large-v3-turbo.bin (~1.6 GB) for offline transcription.";
+        $("settings-fix-permissions").hidden = !missingPerms;
+      }
+    }
     $("app-version").textContent = `FlowLocal v${info.version}`;
     const act = s.shortcut_activation || "push_to_talk";
     if (act === "hold_or_toggle") {
@@ -529,6 +544,10 @@
   $("toggle-sidebar").addEventListener("click", () => setSetting("sidebar_open", info.settings.sidebar_open === false));
   $("toggle-theme").addEventListener("click", () => setSetting("theme", effectiveTheme(info.settings.theme) === "dark" ? "light" : "dark"));
   $("open-permissions").addEventListener("click", () => invoke("open_permissions"));
+  if ($("settings-fix-permissions")) $("settings-fix-permissions").addEventListener("click", () => invoke("open_permissions"));
+  if ($("open-tutorial")) $("open-tutorial").addEventListener("click", () => invoke("open_onboarding"));
+  if ($("start-tutorial-banner")) $("start-tutorial-banner").addEventListener("click", () => invoke("open_onboarding"));
+  if ($("dismiss-tutorial-banner")) $("dismiss-tutorial-banner").addEventListener("click", () => { $("tutorial-banner").hidden = true; });
 
   const openAudioFolder = (id = null) =>
     invoke("open_audio_folder", { id }).catch(() => toast(id ? "Audio not available" : "Could not open audio folder"));

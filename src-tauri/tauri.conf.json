@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "FlowLocal",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "identifier": "local.flowlocal.app",
   "build": {
     "frontendDist": "../ui/src"
@@ -38,6 +38,19 @@
         "shadow": false,
         "acceptFirstMouse": true,
         "visibleOnAllWorkspaces": true,
+        "visible": false
+      },
+      {
+        "label": "onboarding",
+        "title": "FlowLocal Welcome",
+        "url": "onboarding.html",
+        "width": 1024,
+        "height": 678,
+        "decorations": false,
+        "transparent": true,
+        "center": true,
+        "resizable": false,
+        "shadow": false,
         "visible": false
       }
     ],

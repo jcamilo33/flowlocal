@@ -36,6 +36,6 @@ case "$kind" in
     fi
     ;;
   offline) exec scripts/offline.sh ;;
-  build)  cargo build --workspace -q && node --check ui/src/hub.js && node --check ui/src/flowbar.js ;;
+  build)  cargo build --workspace -q && node --check ui/src/hub.js && node --check ui/src/flowbar.js && node --check ui/src/onboarding.js ;;
   *) echo "unknown proof kind: $kind"; exit 2 ;;
 esac

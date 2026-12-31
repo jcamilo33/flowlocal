@@ -119,6 +119,7 @@ pub struct Settings {
     pub fuzzy_dictionary: bool,
     pub model_unload_secs: u64,
     pub sidebar_open: bool,
+    pub onboarding_completed: bool,
 }
 
 impl Default for Settings {
@@ -138,6 +139,7 @@ impl Default for Settings {
             fuzzy_dictionary: true,
             model_unload_secs: 300,
             sidebar_open: true,
+            onboarding_completed: false,
         }
     }
 }
@@ -227,6 +229,7 @@ mod tests {
                 ("fuzzy_dictionary", json!(false)),
                 ("model_unload_secs", json!(0)),
                 ("sidebar_open", json!(false)),
+                ("onboarding_completed", json!(true)),
             ] {
                 Settings::set(&store, key, &value).unwrap();
             }
@@ -252,6 +255,7 @@ mod tests {
                 fuzzy_dictionary: false,
                 model_unload_secs: 0,
                 sidebar_open: false,
+                onboarding_completed: true,
             }
         );
 

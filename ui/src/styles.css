@@ -202,3 +202,123 @@ nav { display: flex; flex-direction: column; gap: 4px; margin-top: 12px; }
 .sidebar-bottom { display: flex; flex-direction: column; gap: 4px; }
 .sidebar-update { background: var(--active); font-weight: 600; }
 .update-dot { margin-left: auto; width: 7px; height: 7px; border-radius: 50%; background: #2f9e66; flex: none; }
+
+/* Animated Tutorial Launch Banner on Main Hub */
+.tutorial-banner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 22px;
+  padding: 15px 18px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #1b2234 0%, #242b42 52%, #1d2333 100%);
+  border: 1px solid rgba(99, 149, 255, 0.28);
+  color: #f5f7fc;
+  overflow: hidden;
+  box-shadow: 0 12px 30px rgba(18, 25, 45, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  animation: bannerRise 420ms var(--ease-out);
+}
+@keyframes bannerRise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.tutorial-banner-glow {
+  position: absolute;
+  inset: -40% -10%;
+  background: radial-gradient(circle at 18% 50%, rgba(56, 122, 255, 0.34), transparent 46%),
+              radial-gradient(circle at 82% 50%, rgba(124, 92, 255, 0.24), transparent 44%);
+  pointer-events: none;
+  animation: bannerAurora 7s ease-in-out infinite alternate;
+}
+@keyframes bannerAurora {
+  0% { transform: translateX(-18px) scale(1); }
+  100% { transform: translateX(18px) scale(1.06); }
+}
+.tutorial-banner-left { position: relative; z-index: 1; display: flex; align-items: center; gap: 14px; min-width: 0; }
+.tutorial-banner-badge {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  flex: none;
+  background: linear-gradient(145deg, #4b84ff 0%, #1c4eff 60%, #1032c8 100%);
+  box-shadow: 0 6px 18px rgba(36, 98, 255, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.38);
+  display: grid;
+  place-items: center;
+}
+.tb-wave { display: flex; align-items: center; gap: 3px; height: 18px; }
+.tb-wave i {
+  display: block;
+  width: 2.5px;
+  height: 8px;
+  border-radius: 2px;
+  background: #fff;
+  animation: tbWave 1.2s ease-in-out infinite;
+}
+.tb-wave i:nth-child(2) { height: 14px; animation-delay: 0.18s; }
+.tb-wave i:nth-child(3) { height: 10px; animation-delay: 0.36s; }
+@keyframes tbWave {
+  0%, 100% { transform: scaleY(0.55); opacity: 0.8; }
+  50% { transform: scaleY(1.15); opacity: 1; }
+}
+.tutorial-banner-title { font-size: 14.5px; font-weight: 700; color: #fff; }
+.tutorial-banner-sub { margin-top: 2px; font-size: 12.5px; color: rgba(235, 240, 255, 0.74); }
+.tutorial-banner-actions { position: relative; z-index: 1; display: flex; align-items: center; gap: 8px; flex: none; }
+.btn-tutorial-cta {
+  position: relative;
+  overflow: hidden;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.10) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.30);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: transform 180ms var(--ease-out), background 160ms ease, box-shadow 200ms ease;
+}
+.btn-tutorial-cta::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -70%;
+  width: 50%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.34), transparent);
+  transform: skewX(-20deg);
+  animation: ctaSweep 3.8s ease-in-out infinite;
+}
+@keyframes ctaSweep {
+  0%, 55% { left: -70%; }
+  100% { left: 140%; }
+}
+.btn-tutorial-cta:hover {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.30) 0%, rgba(255, 255, 255, 0.15) 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 20px rgba(45, 107, 255, 0.32);
+}
+.btn-tutorial-cta:hover .tb-arrow { transform: translateX(3px); }
+.tb-arrow { transition: transform 180ms var(--ease-out); }
+.tutorial-close { color: rgba(255, 255, 255, 0.65); }
+.tutorial-close:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
+
+.settings-alert {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 20px 0 0;
+  padding: 14px 18px;
+  border-radius: 12px;
+  background: var(--card);
+  border: 1px solid var(--danger);
+}
+.settings-alert + .settings-card { margin-top: 18px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tutorial-banner, .tutorial-banner-glow, .tb-wave i, .btn-tutorial-cta::after { animation: none; }
+}

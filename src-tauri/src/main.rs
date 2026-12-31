@@ -97,6 +97,11 @@ fn main() {
             commands::settings_set,
             commands::devices_list,
             commands::open_permissions,
+            commands::permissions_status,
+            commands::request_microphone_permission,
+            commands::request_accessibility_permission,
+            commands::open_onboarding,
+            commands::complete_onboarding,
             commands::open_audio_folder,
             commands::session_action,
             commands::update_cached,
@@ -161,8 +166,21 @@ fn main() {
                     }
                 });
             }
+            if let Some(onboarding) = app.get_webview_window(windows::ONBOARDING) {
+                let window = onboarding.clone();
+                onboarding.on_window_event(move |event| {
+                    if let WindowEvent::CloseRequested { api, .. } = event {
+                        api.prevent_close();
+                        let _ = window.hide();
+                    }
+                });
+            }
             if !start_hidden {
-                windows::show_hub(&handle);
+                if !settings.onboarding_completed {
+                    windows::show_onboarding(&handle);
+                } else {
+                    windows::show_hub(&handle);
+                }
             }
             Ok(())
         })

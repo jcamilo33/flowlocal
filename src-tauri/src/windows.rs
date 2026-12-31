@@ -4,7 +4,7 @@
 use flowlocal_core::session::State;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
-use tauri::{ActivationPolicy, AppHandle, LogicalPosition, Manager};
+use tauri::{ActivationPolicy, AppHandle, Emitter, LogicalPosition, Manager};
 use tauri_nspanel::{tauri_panel, CollectionBehavior, PanelLevel, StyleMask, WebviewWindowExt};
 
 use crate::macos;
@@ -21,6 +21,7 @@ tauri_panel! {
 
 pub const HUB: &str = "main";
 pub const FLOWBAR: &str = "flowbar";
+pub const ONBOARDING: &str = "onboarding";
 
 /// Clickable area in each state, in points: `(width, height)` centred on the
 /// bottom edge of the Flow Bar window. Everything else lets clicks through.
@@ -107,6 +108,22 @@ pub fn show_hub(app: &AppHandle) {
         let _ = window.unminimize();
         let _ = window.show();
         let _ = window.set_focus();
+    }
+}
+
+pub fn show_onboarding(app: &AppHandle) {
+    let _ = app.emit("onboarding:reset", ());
+    if let Some(window) = app.get_webview_window(ONBOARDING) {
+        let _ = window.unminimize();
+        let _ = window.center();
+        let _ = window.show();
+        let _ = window.set_focus();
+    }
+}
+
+pub fn hide_onboarding(app: &AppHandle) {
+    if let Some(window) = app.get_webview_window(ONBOARDING) {
+        let _ = window.hide();
     }
 }
 

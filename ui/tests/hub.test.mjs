@@ -484,3 +484,27 @@ test("open recorded audio folder in Finder", async () => {
   await ui.click("#open-audio-folder");
   assert.deepEqual(ui.callsOf("open_audio_folder").at(-1), { id: null });
 });
+
+test("tutorial launch banner and settings health notice", async () => {
+  const { ui } = await hub({ permissions_ok: false, missing_permissions: ["accessibility"] });
+  assert.equal(ui.visible("#tutorial-banner"), true);
+  await ui.click("#start-tutorial-banner");
+  assert.equal(ui.callsOf("open_onboarding").length, 1);
+
+  await ui.click("#dismiss-tutorial-banner");
+  assert.equal(ui.visible("#tutorial-banner"), false);
+
+  await ui.click("#open-settings");
+  assert.equal(ui.visible("#settings-health-notice"), true);
+  assert.equal(ui.$("#settings-health-title").textContent, "FlowLocal needs Accessibility access");
+  await ui.click("#settings-fix-permissions");
+  assert.equal(ui.callsOf("open_permissions").length, 1);
+
+  await ui.click("#open-tutorial");
+  assert.equal(ui.callsOf("open_onboarding").length, 2);
+
+  const missingModel = await hub({ permissions_ok: true, model_present: false });
+  await missingModel.ui.click("#open-settings");
+  assert.equal(missingModel.ui.visible("#settings-health-notice"), true);
+  assert.equal(missingModel.ui.$("#settings-health-title").textContent, "Speech model missing");
+});

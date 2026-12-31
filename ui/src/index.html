@@ -64,6 +64,27 @@
     <div id="secure-input-notice" class="notice" hidden>
       <span>Secure Input is active in another app. Global dictation shortcuts may be blocked until it closes.</span>
     </div>
+    <div id="tutorial-banner" class="tutorial-banner">
+      <div class="tutorial-banner-glow" aria-hidden="true"></div>
+      <div class="tutorial-banner-left">
+        <div class="tutorial-banner-badge" aria-hidden="true">
+          <span class="tb-wave"><i></i><i></i><i></i></span>
+        </div>
+        <div>
+          <p class="tutorial-banner-title">Interactive Guide &amp; macOS Setup</p>
+          <p class="tutorial-banner-sub">Learn hold-to-dictate, shortcuts, and verify Microphone &amp; Accessibility permissions.</p>
+        </div>
+      </div>
+      <div class="tutorial-banner-actions">
+        <button id="start-tutorial-banner" class="btn-tutorial-cta">
+          <span>Start Tutorial</span>
+          <span class="tb-arrow" aria-hidden="true">→</span>
+        </button>
+        <button id="dismiss-tutorial-banner" class="icon-btn tutorial-close" aria-label="Dismiss tutorial banner" title="Dismiss">
+          <svg class="icon"><use href="#i-close"/></svg>
+        </button>
+      </div>
+    </div>
     <h1 class="page-title">Welcome back</h1>
     <div class="dictation-columns">
       <div class="history">
@@ -114,6 +135,13 @@
     <div class="settings-body">
       <section id="settings-general">
         <h2 class="settings-title">General</h2>
+        <div id="settings-health-notice" class="settings-alert" hidden>
+          <div>
+            <p class="row-title" id="settings-health-title">Permissions needed</p>
+            <p class="row-sub" id="settings-health-sub"></p>
+          </div>
+          <button class="btn btn-dark" id="settings-fix-permissions">Fix permissions</button>
+        </div>
         <div class="settings-card">
           <div class="settings-row">
             <div><p class="row-title">Shortcuts</p><p class="row-sub" id="shortcut-text"></p></div>
@@ -142,6 +170,10 @@
               </select>
               <svg class="icon select-chevron"><use href="#i-chevron"/></svg>
             </div>
+          </div>
+          <div class="settings-row">
+            <div><p class="row-title">Welcome &amp; Tutorial</p><p class="row-sub">Replay the intro, interactive guide, and permissions check.</p></div>
+            <button class="btn btn-soft" id="open-tutorial">Replay tutorial</button>
           </div>
         </div>
       </section>
