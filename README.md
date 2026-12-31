@@ -4,6 +4,8 @@
 
 No account, no cloud audio upload, no subscription, and no network crates in the runtime dependency tree.
 
+![FlowLocal Preview](docs/preview.png)
+
 ## Features
 
 - **On-device speech recognition**: runs `ggml-large-v3-turbo.bin` locally on your Mac, with Metal GPU acceleration on Apple Silicon and CPU execution on Intel Macs.
