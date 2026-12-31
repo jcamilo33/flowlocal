@@ -88,8 +88,8 @@
           subtitle: "FlowLocal runs entirely on your Mac. These macOS grants enable microphone capture, global hotkeys, and automatic Cmd+V paste.",
           tip: "If macOS quarantined a manual download, reinstall via install.sh before granting Accessibility.",
           challenges: [
-            { id: "grant_mic", label: "Allow Microphone access (Required).", keys: ["🎙"] },
-            { id: "grant_ax", label: "Allow Accessibility for global hotkey & paste.", keys: ["♿"] },
+            { id: "grant_mic", label: "Allow Microphone access (Required).", keys: ["Mic"] },
+            { id: "grant_ax", label: "Allow Accessibility for global hotkey & paste.", keys: ["AX"] },
           ],
           prompts: {
             ready: "Grant Microphone and Accessibility on the right—FlowLocal detects changes automatically.",
@@ -114,7 +114,7 @@
         ["Dictionary & Snippets", "Auto-correct names with smart matching and expand voice shortcuts."],
         ["Menu Bar Hub", "Browse history, play local recordings, and open audio in Finder."],
       ],
-      pills: ["⚙ Open Hub & Settings", "↺ Review Steps"],
+      pills: ["Open Hub & Settings", "Review Steps"],
     },
     pt: {
       langName: "Português",
@@ -183,8 +183,8 @@
           subtitle: "O FlowLocal roda 100% no seu Mac. Estas permissões do macOS liberam o microfone, o atalho global e a colagem automática Cmd+V.",
           tip: "Se o macOS colocou o app em quarentena, reinstale via install.sh antes de liberar Acessibilidade.",
           challenges: [
-            { id: "grant_mic", label: "Permitir acesso ao Microfone (Obrigatório).", keys: ["🎙"] },
-            { id: "grant_ax", label: "Permitir Acessibilidade para atalho global e cola.", keys: ["♿"] },
+            { id: "grant_mic", label: "Permitir acesso ao Microfone (Obrigatório).", keys: ["Mic"] },
+            { id: "grant_ax", label: "Permitir Acessibilidade para atalho global e cola.", keys: ["AX"] },
           ],
           prompts: {
             ready: "Conceda Microfone e Acessibilidade ao lado—o FlowLocal detecta automaticamente.",
@@ -209,7 +209,7 @@
         ["Dicionário e Snippets", "Corrija nomes automaticamente e expanda comandos de voz em templates."],
         ["Menu Bar Hub", "Acesse histórico, ouça gravações locais e abra a pasta de áudios no Finder."],
       ],
-      pills: ["⚙ Abrir Hub e Ajustes", "↺ Rever Passos"],
+      pills: ["Abrir Hub e Ajustes", "Rever Passos"],
     },
   };
 
@@ -249,26 +249,6 @@
     stopPermPolling();
     refreshPermissions();
     permPollTimer = setInterval(refreshPermissions, 1200);
-  }
-
-  function drawGrain() {
-    const canvas = $("grain-canvas");
-    if (!canvas || !canvas.getContext) return;
-    try {
-      const ctx = canvas.getContext("2d");
-      if (!ctx) return;
-      const w = canvas.width = 160;
-      const h = canvas.height = 160;
-      const img = ctx.createImageData(w, h);
-      for (let i = 0; i < img.data.length; i += 4) {
-        const v = Math.floor(Math.random() * 255);
-        img.data[i] = v;
-        img.data[i + 1] = v;
-        img.data[i + 2] = v;
-        img.data[i + 3] = 255;
-      }
-      ctx.putImageData(img, 0, 0);
-    } catch (_) {}
   }
 
   function playChime(kind) {
@@ -998,7 +978,6 @@
     });
   }
 
-  drawGrain();
   renderAll();
   runWelcomeBloomSequence();
   window.flowlocalOnboardingReady = loadInitialState();

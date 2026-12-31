@@ -9,7 +9,7 @@
 <body>
 <div class="window-shell">
   <div id="onboarding-window" class="onboarding-window" role="dialog" aria-label="FlowLocal Onboarding">
-    <canvas id="grain-canvas" class="surface-noise" aria-hidden="true"></canvas>
+    <div class="ambient-sheen" aria-hidden="true"></div>
 
     <!-- ACT 0: WELCOME BLOOM -->
     <section id="welcome-layer" class="welcome-layer">
@@ -60,13 +60,17 @@
       <nav id="step-rail" class="step-rail" aria-label="Onboarding steps"></nav>
 
       <div class="chrome-right">
-        <button id="replay-welcome-btn" class="glass-circle-btn" title="Replay intro" aria-label="Replay intro">✦</button>
+        <button id="replay-welcome-btn" class="glass-circle-btn" title="Replay intro" aria-label="Replay intro">
+          <svg class="ui-ico" viewBox="0 0 20 20"><path d="M10 3v3M10 14v3M3 10h3M14 10h3M5.2 5.2l2 2M12.8 12.8l2 2M14.8 5.2l-2 2M7.2 12.8l-2 2"/></svg>
+        </button>
         <button id="lang-btn" class="glass-chip" aria-label="Switch language">
-          <span aria-hidden="true">🌐</span>
+          <svg class="ui-ico" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7"/><path d="M3.5 10h13M10 3a11 11 0 0 1 0 14M10 3a11 11 0 0 0 0 14"/></svg>
           <span id="lang-label">English</span>
           <span class="caret" aria-hidden="true">▾</span>
         </button>
-        <button id="close-btn" class="glass-circle-btn" aria-label="Close onboarding" title="Close onboarding">✕</button>
+        <button id="close-btn" class="glass-circle-btn" aria-label="Close onboarding" title="Close onboarding">
+          <svg class="ui-ico" viewBox="0 0 20 20"><path d="m5.5 5.5 9 9M14.5 5.5l-9 9"/></svg>
+        </button>
       </div>
     </header>
 
@@ -91,15 +95,15 @@
           <div id="privacy-band" class="privacy-band" hidden>
             <div id="privacy-band-overline" class="privacy-band-overline">No matter what you choose</div>
             <div class="privacy-promise">
-              <div class="privacy-promise-icon">🔒</div>
+              <div class="privacy-promise-icon"><svg class="ui-ico" viewBox="0 0 20 20"><rect x="4.5" y="9" width="11" height="7.5" rx="2"/><path d="M7 9V6.5a3 3 0 0 1 6 0V9"/></svg></div>
               <div><strong id="pp-1-t"></strong><span id="pp-1-d"></span></div>
             </div>
             <div class="privacy-promise">
-              <div class="privacy-promise-icon">⚡</div>
+              <div class="privacy-promise-icon"><svg class="ui-ico" viewBox="0 0 20 20"><path d="M11 2.5 4.5 11H10l-1 6.5L15.5 9H10l1-6.5Z"/></svg></div>
               <div><strong id="pp-2-t"></strong><span id="pp-2-d"></span></div>
             </div>
             <div class="privacy-promise">
-              <div class="privacy-promise-icon">↺</div>
+              <div class="privacy-promise-icon"><svg class="ui-ico" viewBox="0 0 20 20"><path d="M4.5 8.5A6 6 0 1 1 6 14.2M4.5 4.5v4h4"/></svg></div>
               <div><strong id="pp-3-t"></strong><span id="pp-3-d"></span></div>
             </div>
           </div>
@@ -152,22 +156,22 @@
 
         <div class="bento-grid">
           <div class="bento-card">
-            <div class="bento-top"><div class="bento-ico">🎙</div><span id="b1-key" class="kbd">fn</span></div>
+            <div class="bento-top"><div class="bento-ico"><svg class="ui-ico" viewBox="0 0 20 20"><rect x="7.25" y="2.5" width="5.5" height="9.5" rx="2.75"/><path d="M4.5 9.5a5.5 5.5 0 0 0 11 0M10 15v2.5"/></svg></div><span id="b1-key" class="kbd">fn</span></div>
             <strong id="b1-t"></strong>
             <p id="b1-d"></p>
           </div>
           <div class="bento-card">
-            <div class="bento-top"><div class="bento-ico">⚡</div><span class="kbd">⌥ / ⌘</span></div>
+            <div class="bento-top"><div class="bento-ico"><svg class="ui-ico" viewBox="0 0 20 20"><path d="M11 2.5 4.5 11H10l-1 6.5L15.5 9H10l1-6.5Z"/></svg></div><span class="kbd">⌥ / ⌘</span></div>
             <strong id="b2-t"></strong>
             <p id="b2-d"></p>
           </div>
           <div class="bento-card">
-            <div class="bento-top"><div class="bento-ico">📖</div><span class="kbd">⌘2</span></div>
+            <div class="bento-top"><div class="bento-ico"><svg class="ui-ico" viewBox="0 0 20 20"><path d="M5 3.25h8.5a1.75 1.75 0 0 1 1.75 1.75v11.75H6.5A1.5 1.5 0 0 1 5 15.25v-12Z"/><path d="M5 15.25a1.5 1.5 0 0 1 1.5-1.5h8.75M8.25 7h3.5"/></svg></div><span class="kbd">⌘2</span></div>
             <strong id="b3-t"></strong>
             <p id="b3-d"></p>
           </div>
           <div class="bento-card">
-            <div class="bento-top"><div class="bento-ico">▣</div><span class="kbd">⌘,</span></div>
+            <div class="bento-top"><div class="bento-ico"><svg class="ui-ico" viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="12" rx="2.5"/><path d="M3 8h14"/></svg></div><span class="kbd">⌘,</span></div>
             <strong id="b4-t"></strong>
             <p id="b4-d"></p>
           </div>
