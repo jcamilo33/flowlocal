@@ -11,6 +11,7 @@ mod windows;
 
 use flowlocal_core::import::import_wispr;
 use flowlocal_core::store::Store;
+use std::io::Write;
 use std::path::PathBuf;
 use tauri::menu::{Menu, MenuBuilder, MenuItemBuilder};
 use tauri::tray::TrayIconBuilder;
@@ -73,13 +74,23 @@ fn main() {
     std::fs::create_dir_all(&data_dir).expect("create the data folder");
 
     // One instance per data folder: two would both paste every dictation.
-    let lock = std::fs::File::create(data_dir.join("flowlocal.lock")).expect("create the lock file");
+    let lock_path = data_dir.join("flowlocal.lock");
+    let mut lock = std::fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .create(true)
+        .open(&lock_path)
+        .expect("open the lock file");
+    let start_hidden = std::env::args().any(|a| a == HIDDEN_FLAG);
     if lock.try_lock().is_err() {
         eprintln!("flowlocal: already running");
+        if !start_hidden {
+            macos::notify_existing_instance_to_show_hub();
+        }
         return;
     }
-
-    let start_hidden = std::env::args().any(|a| a == HIDDEN_FLAG);
+    let _ = lock.set_len(0);
+    let _ = writeln!(lock, "{}", std::process::id());
 
     tauri::Builder::default()
         .plugin(tauri_nspanel::init())
@@ -175,6 +186,12 @@ fn main() {
                     }
                 });
             }
+            let show_handle = handle.clone();
+            macos::register_show_hub_observer(move || {
+                let h = show_handle.clone();
+                let _ = show_handle.run_on_main_thread(move || windows::show_hub(&h));
+            });
+
             if !start_hidden {
                 if !settings.onboarding_completed {
                     windows::show_onboarding(&handle);
@@ -192,6 +209,7 @@ fn main() {
                 RunEvent::Reopen { .. } => windows::show_hub(app),
                 RunEvent::ExitRequested { api, code, .. } if code.is_none() => api.prevent_exit(),
                 RunEvent::Exit => {
+                    let _ = app.remove_tray_by_id("flowlocal");
                     if let Some(controller) = app.try_state::<std::sync::Arc<controller::Controller>>() {
                         controller.shutdown();
                     }

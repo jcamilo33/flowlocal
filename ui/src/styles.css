@@ -202,6 +202,7 @@ nav { display: flex; flex-direction: column; gap: 4px; margin-top: 12px; }
 .sidebar-bottom { display: flex; flex-direction: column; gap: 4px; }
 .sidebar-update { background: var(--active); font-weight: 600; }
 .update-dot { margin-left: auto; width: 7px; height: 7px; border-radius: 50%; background: #2f9e66; flex: none; }
+.update-banner { border-color: rgba(47, 158, 102, 0.45); }
 
 /* Animated Tutorial Launch Banner on Main Hub */
 .tutorial-banner {

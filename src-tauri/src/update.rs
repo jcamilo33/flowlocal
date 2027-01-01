@@ -297,7 +297,7 @@ pub fn install(app: &AppHandle) -> Result<String, String> {
     let staged_q = sh_quote(&staged_app);
     let work_q = sh_quote(&work);
     let script = format!(
-        "#!/bin/bash\nset -euo pipefail\ni=0\nwhile kill -0 {pid} 2>/dev/null && [ $i -lt 100 ]; do sleep 0.1; i=$((i+1)); done\nkill -9 {pid} 2>/dev/null || true\nrm -rf {dest_q}\n/usr/bin/ditto {staged_q} {dest_q}\n/usr/bin/xattr -dr com.apple.quarantine {dest_q} 2>/dev/null || true\nrm -rf {work_q}\n/usr/bin/open {dest_q}\n",
+        "#!/bin/bash\nset -euo pipefail\ni=0\nwhile kill -0 {pid} 2>/dev/null && [ $i -lt 100 ]; do sleep 0.1; i=$((i+1)); done\nkill -9 {pid} 2>/dev/null || true\npkill -x flowlocal 2>/dev/null || true\nsleep 0.2\nrm -rf {dest_q}\n/usr/bin/ditto {staged_q} {dest_q}\n/usr/bin/xattr -dr com.apple.quarantine {dest_q} 2>/dev/null || true\nrm -rf {work_q}\n/usr/bin/open {dest_q}\n",
     );
     std::fs::write(&swap_script, script).map_err(|e| {
         cleanup_on_err(&work);

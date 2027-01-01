@@ -259,9 +259,15 @@
     const sb = $("sidebar-update");
     const sbText = $("sidebar-update-text");
     const dot = $("settings-update-dot");
+    const banner = $("update-banner");
+    const bannerText = $("update-banner-text");
     if (sb) {
       sb.hidden = !avail;
       if (avail && sbText) sbText.textContent = `Update v${updateState.status.latest}`;
+    }
+    if (banner) {
+      banner.hidden = !avail;
+      if (avail && bannerText) bannerText.textContent = `FlowLocal v${updateState.status.latest} is available`;
     }
     if (dot) dot.hidden = !avail;
   }
@@ -580,6 +586,7 @@
   const openUpdatesTab = () => { showSection("updates"); $("settings").hidden = false; };
   $("open-settings").addEventListener("click", () => { showSection("general"); $("settings").hidden = false; });
   $("sidebar-update").addEventListener("click", openUpdatesTab);
+  if ($("update-banner-btn")) $("update-banner-btn").addEventListener("click", openUpdatesTab);
   $("settings").addEventListener("click", (e) => { if (e.target === $("settings")) $("settings").hidden = true; });
   $("dialog").addEventListener("click", (e) => { if (e.target === $("dialog")) closeDialog(); });
   for (const item of document.querySelectorAll(".settings-nav .nav-item")) {

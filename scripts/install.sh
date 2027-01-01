@@ -53,7 +53,12 @@ codesign --force --sign "FlowLocal Local Signing" --identifier local.flowlocal.a
 codesign --verify --strict "$stage"
 
 if [ -e "$dest/FlowLocal.app" ]; then
-  pkill -x flowlocal 2>/dev/null || true
+  if [ "$dest" = "/Applications" ] || [ "$dest" = "$HOME/Applications" ]; then
+    pkill -x flowlocal 2>/dev/null || true
+    i=0
+    while pgrep -x flowlocal >/dev/null 2>&1 && [ $i -lt 30 ]; do sleep 0.1; i=$((i+1)); done
+    pkill -9 -x flowlocal 2>/dev/null || true
+  fi
   mv "$dest/FlowLocal.app" "$old-installed"
 fi
 cp -R "$stage" "$dest/FlowLocal.app"

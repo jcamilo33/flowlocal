@@ -67,7 +67,10 @@ codesign --verify --strict "$work/FlowLocal.app" || fail "the app signature is i
 
 apps="/Applications"
 [ -w "$apps" ] || { apps="$HOME/Applications"; mkdir -p "$apps"; }
-pkill -x flowlocal 2>/dev/null && sleep 1 || true
+pkill -x flowlocal 2>/dev/null || true
+i=0
+while pgrep -x flowlocal >/dev/null 2>&1 && [ $i -lt 30 ]; do sleep 0.1; i=$((i+1)); done
+pkill -9 -x flowlocal 2>/dev/null || true
 rm -rf "$apps/FlowLocal.app"
 ditto "$work/FlowLocal.app" "$apps/FlowLocal.app"
 xattr -dr com.apple.quarantine "$apps/FlowLocal.app" 2>/dev/null || true

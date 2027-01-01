@@ -439,9 +439,11 @@ test("github update tab, sidebar badge, and tray event", async () => {
   assert.equal(upToDate.ui.callsOf("update_check").length, 1);
   assert.equal(upToDate.ui.$("#update-text").textContent, "Up to date (v0.1.0)");
 
-  // When a new release is detected in background, sidebar badge above Settings shows up
+  // When a new release is detected in background, sidebar badge above Settings and Dictation banner show up
   await upToDate.ui.emit("update:status", { current: "0.1.0", latest: "0.1.5", available: true, repo: "jcamilo33/flowlocal-releases" });
   assert.equal(upToDate.ui.visible("#sidebar-update"), true);
+  assert.equal(upToDate.ui.visible("#update-banner"), true);
+  assert.equal(upToDate.ui.$("#update-banner-text").textContent, "FlowLocal v0.1.5 is available");
   assert.equal(upToDate.ui.$("#sidebar-update-text").textContent, "Update v0.1.5");
   await upToDate.ui.key("Escape");
   assert.equal(upToDate.ui.visible("#settings"), false);

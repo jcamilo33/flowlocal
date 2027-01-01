@@ -470,6 +470,64 @@ pub fn open_privacy_settings(pane: &str) {
     let _ = std::process::Command::new("/usr/bin/open").arg(url).spawn();
 }
 
+/// Asks an already-running FlowLocal instance to bring its Hub window to front.
+pub fn notify_existing_instance_to_show_hub() {
+    autoreleasepool(|_| unsafe {
+        let name = nsstring("local.flowlocal.app.showHub");
+        let center: Id = msg_send![class!(NSDistributedNotificationCenter), defaultCenter];
+        let _: () = msg_send![center, postNotificationName: name, object: std::ptr::null::<AnyObject>(), userInfo: std::ptr::null::<AnyObject>(), deliverImmediately: true];
+
+        let apps: Id = msg_send![
+            class!(NSRunningApplication),
+            runningApplicationsWithBundleIdentifier: nsstring("local.flowlocal.app")
+        ];
+        if !apps.is_null() {
+            let count: usize = msg_send![apps, count];
+            let self_pid = std::process::id() as i32;
+            for i in 0..count {
+                let running: Id = msg_send![apps, objectAtIndex: i];
+                let pid: i32 = msg_send![running, processIdentifier];
+                if pid != self_pid {
+                    let _: bool = msg_send![running, activateWithOptions: 2usize];
+                }
+            }
+        }
+    });
+}
+
+struct ShowHubIvars {
+    callback: Arc<dyn Fn() + Send + Sync>,
+}
+
+define_class!(
+    #[unsafe(super(NSObject))]
+    #[name = "FlowLocalShowHubObserver"]
+    #[ivars = ShowHubIvars]
+    struct FlowLocalShowHubObserver;
+
+    impl FlowLocalShowHubObserver {
+        #[unsafe(method(onShowHub:))]
+        fn on_show_hub(&self, _note: *mut AnyObject) {
+            (self.ivars().callback)();
+        }
+    }
+);
+
+/// Listens for `local.flowlocal.app.showHub` from a secondary launch and invokes `on_show`.
+pub fn register_show_hub_observer(on_show: impl Fn() + Send + Sync + 'static) {
+    let cb: Arc<dyn Fn() + Send + Sync> = Arc::new(on_show);
+    autoreleasepool(|_| unsafe {
+        let observer = FlowLocalShowHubObserver::alloc().set_ivars(ShowHubIvars { callback: cb });
+        let observer: Retained<FlowLocalShowHubObserver> = msg_send![super(observer), init];
+        let center: Id = msg_send![class!(NSDistributedNotificationCenter), defaultCenter];
+        let sel = objc2::sel!(onShowHub:);
+        let obj_ptr: *const FlowLocalShowHubObserver = Retained::as_ptr(&observer);
+        let _: () = msg_send![center, addObserver: obj_ptr, selector: sel, name: nsstring("local.flowlocal.app.showHub"), object: std::ptr::null::<AnyObject>()];
+        // Keep observer alive for process lifetime.
+        let _ = Retained::into_raw(observer);
+    });
+}
+
 pub fn is_quarantined() -> bool {
     let Ok(exe) = std::env::current_exe() else { return false };
     let Some(app_dir) = exe
